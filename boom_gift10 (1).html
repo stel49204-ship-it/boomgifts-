@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOOM GIFT</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    min-height:100vh;
+    background-color:#221436;
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(255,255,255,.06) 12px, transparent 13px),
+      radial-gradient(circle at 40% 60%, rgba(255,255,255,.06) 12px, transparent 13px),
+      radial-gradient(circle at 70% 15%, rgba(255,255,255,.06) 12px, transparent 13px),
+      radial-gradient(circle at 90% 70%, rgba(255,255,255,.06) 12px, transparent 13px),
+      radial-gradient(circle at 25% 85%, rgba(255,255,255,.06) 12px, transparent 13px),
+      radial-gradient(circle at 55% 35%, rgba(255,255,255,.06) 12px, transparent 13px);
+    background-size: 220px 220px;
+    color:#f3e9ff;
+    padding:24px 16px 60px;
+  }
+  .wrap { max-width:1100px; margin:0 auto; }
+  h1 {
+    text-align:center; font-size:44px; letter-spacing:4px; font-weight:800;
+    background:linear-gradient(90deg,#ffd76a,#ffb347,#ff8fab);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 30px rgba(255,180,80,.25);
+    margin-bottom:6px;
+  }
+  .sub { text-align:center; color:#cbb8e8; font-size:15px; margin-bottom:26px; }
+  .layout { display:flex; gap:28px; flex-wrap:wrap; justify-content:center; align-items:flex-start; }
+  .card {
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,215,140,.25);
+    border-radius:18px; padding:22px;
+    box-shadow:0 10px 40px rgba(0,0,0,.35);
+  }
+  .wheel-card { flex:0 1 520px; text-align:center; }
+  .wheel-wrap { position:relative; display:inline-block; }
+  #wheel { display:block; border-radius:50%; box-shadow:0 0 0 8px #b8860b, 0 0 0 11px #ffe9a8, 0 18px 50px rgba(0,0,0,.5); }
+  .pointer {
+    position:absolute; top:-26px; left:50%; transform:translateX(-50%);
+    font-size:34px; color:#ffd76a; text-shadow:0 2px 6px rgba(0,0,0,.6); z-index:5;
+  }
+  .promo-row { display:flex; gap:8px; margin:18px 0 10px; }
+  input[type=text] {
+    flex:1; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,215,140,.4);
+    background:rgba(0,0,0,.3); color:#fff; font-size:16px; outline:none;
+  }
+  input[type=text]:focus { border-color:#ffd76a; }
+  button {
+    border:none; border-radius:12px; padding:12px 18px; font-size:15px; font-weight:700;
+    cursor:pointer; color:#2a1a3a; background:#ffd76a; transition:.15s;
+  }
+  button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.05); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .spin-btn {
+    width:100%; padding:16px; font-size:20px; letter-spacing:2px; border-radius:14px;
+    background:linear-gradient(90deg,#ffd76a,#ffb347); color:#3a2410;
+    box-shadow:0 8px 24px rgba(255,180,80,.3);
+  }
+  .hint { font-size:12px; color:#a996c9; margin-top:8px; }
+  .history { margin-top:18px; text-align:left; }
+  .history h3 { font-size:13px; letter-spacing:2px; color:#ffd76a; border-bottom:1px dashed rgba(255,215,140,.4); padding-bottom:6px; margin-bottom:8px; }
+  .history ul { list-style:none; max-height:160px; overflow:auto; font-size:14px; }
+  .history li { padding:4px 0; color:#e6dbf7; border-bottom:1px dotted rgba(255,255,255,.08); }
+  .panels { flex:0 1 420px; display:none; flex-direction:column; gap:18px; }
+  .panels.open { display:flex; }
+  .panels h3 { font-size:13px; letter-spacing:2px; color:#ffd76a; border-bottom:1px dashed rgba(255,215,140,.4); padding-bottom:6px; margin-bottom:10px; }
+  .prize-row { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
+  .prize-row input.pname { flex:1; padding:8px 10px; font-size:14px; }
+  .prize-row input.pw { width:64px; padding:8px; font-size:14px; text-align:center; }
+  .prize-row .del { background:#e2557a; color:#fff; padding:8px 10px; font-size:13px; }
+  .add-prize { background:rgba(255,255,255,.12); color:#f3e9ff; margin-top:4px; }
+  .opt { display:flex; gap:16px; align-items:center; margin-top:12px; font-size:13px; color:#cbb8e8; }
+  .codes { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; max-height:130px; overflow:auto; }
+  .code-chip { padding:6px 10px; border-radius:20px; font-size:12px; cursor:pointer;
+    background:rgba(255,215,140,.15); border:1px solid rgba(255,215,140,.4); color:#ffe9a8; }
+  .code-chip.used { opacity:.4; text-decoration:line-through; cursor:default; }
+  .mini-btn { font-size:12px; padding:8px 12px; background:rgba(255,255,255,.12); color:#f3e9ff; }
+  .danger { background:#e2557a; color:#fff; }
+  #adminDot {
+    position:fixed; left:12px; bottom:12px; color:rgba(255,255,255,.35); font-size:18px;
+    cursor:pointer; z-index:50; user-select:none;
+  }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:100; }
+  .modal { background:#2b1b45; border:1px solid rgba(255,215,140,.5); border-radius:20px; padding:30px 36px; text-align:center; max-width:340px; }
+  .modal .ribbon { font-size:44px; }
+  .modal h2 { color:#ffd76a; margin:8px 0 4px; }
+  .modal .pname-big { font-size:22px; color:#fff; margin-bottom:16px; }
+  .pin-modal input { width:100%; margin:10px 0; }
+  #confetti { position:fixed; inset:0; pointer-events:none; z-index:99; }
+  .conf { position:absolute; width:10px; height:14px; top:-20px; animation:fall 2.6s linear forwards; }
+  @keyframes fall { to { transform:translateY(105vh) rotate(720deg); opacity:.7; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>BOOM GIFT</h1>
+  <div class="sub">введи промокод — крути колесо — забирай приз</div>
+
+  <div class="layout">
+    <!-- КОЛЕСО -->
+    <div class="card wheel-card">
+      <div class="wheel-wrap">
+        <div class="pointer">▼</div>
+        <canvas id="wheel" width="460" height="460"></canvas>
+      </div>
+      <div class="promo-row">
+        <input type="text" id="promoInput" placeholder="Промокод" autocomplete="off">
+        <button id="okBtn">ОК</button>
+      </div>
+      <button id="spinBtn" class="spin-btn" disabled>КРУТИТЬ</button>
+      <div class="hint">Код даёт один прокрут. Получить код — у организатора.</div>
+      <div class="history">
+        <h3>САМЫЙ БОЛЬШОЙ ВЫИГРЫШ У НАС</h3>
+        <div style="text-align:center; font-size:32px; font-weight:800; color:#f5d76e; text-shadow:0 0 18px rgba(245,215,110,.45); letter-spacing:1px; margin:8px 0 4px;">Gingerscope</div>
+        <div style="text-align:center; font-size:12px; color:rgba(255,255,255,.55); letter-spacing:1px;">🎉 рекорд нашего розыгрыша 🎉</div>
+        <ul id="histList" style="display:none;"></ul>
+      </div>
+    </div>
+
+    <!-- ПАНЕЛИ (только для организатора) -->
+    <div class="panels" id="panels">
+      <div class="card">
+        <h3>🎁 ПРИЗЫ</h3>
+        <div id="prizeList"></div>
+        <button class="add-prize mini-btn" id="addPrize">+ Добавить</button>
+        <div class="hint" style="margin-top:6px;">Число — «вес» приза: чем больше, тем выше шанс выпадения.</div>
+        <div class="opt">
+          <label><input type="checkbox" id="optRemove"> убирать приз после выигрыша</label>
+          <label><input type="checkbox" id="optSound" checked> звук барабана</label>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🎟 ПРОМОКОДЫ</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="mini-btn" id="genCodes">Сгенерировать 5 кодов</button>
+          <button class="mini-btn danger" id="clearUsed">Очистить использованные</button>
+        </div>
+        <div class="codes" id="codeList"></div>
+        <div class="hint">Клик по коду — подставить в поле. Код сгорает после прокрута.</div>
+      </div>
+      <div class="card">
+        <h3>⚙ ПРОЧЕЕ</h3>
+        <button class="mini-btn danger" id="clearHist">Очистить историю</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="adminDot">•</div>
+
+<!-- Модалка приза -->
+<div class="modal-bg" id="prizeModal">
+  <div class="modal">
+    <div class="ribbon">🎉</div>
+    <h2>Ваш приз!</h2>
+    <div class="pname-big" id="prizeBig"></div>
+    <button id="takeBtn">Забрать</button>
+  </div>
+</div>
+
+<!-- Модалка PIN -->
+<div class="modal-bg" id="pinModal">
+  <div class="modal pin-modal">
+    <h2>🔐 Вход для организатора</h2>
+    <input type="password" id="pinInput" placeholder="Пароль">
+    <button id="pinOk">Войти</button>
+  </div>
+</div>
+
+<div id="confetti"></div>
+
+<script>
+const PIN = '675434';
+const STORE_KEY = 'boomgift_v6';
+
+const DEFAULT_PRIZES = [
+  {name:'Блум нож', weight:0},
+  {name:'Ничего', weight:100},
+  {name:'Сакура', weight:0},
+  {name:'Посох сердца', weight:0},
+  {name:'Raygan', weight:0},
+  {name:'Ornament', weight:0},
+  {name:'Heartwand', weight:0},
+  {name:'Flora', weight:0},
+  {name:'Sands', weight:0},
+  {name:'Candy', weight:0},
+  {name:'Heartblade', weight:0},
+  {name:'Watergan', weight:0},
+  {name:'Xenoknife', weight:0},
+  {name:'Alienbeam', weight:0},
+  {name:'Seer', weight:2}
+];
+const DEFAULT_CODES = ['Boomgifts','tue-4dhj','rt-krg','66kds','kkiygf','kioluhr','oopp099','hjghkk','hgsdumyloeh','ggwgyhv','iouytrhj','987yu6'];
+
+let state = load();
+function load(){
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch(e){}
+  if (!s) s = {};
+  if (!Array.isArray(s.prizes) || !s.prizes.length) s.prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES));
+  if (!Array.isArray(s.codes)) s.codes = [];
+  if (!Array.isArray(s.history)) s.history = [];
+  if (typeof s.sound !== 'boolean') s.sound = true;
+  if (typeof s.removeWin !== 'boolean') s.removeWin = false;
+  // гарантируем наличие всех дефолтных кодов (неиспользованными)
+  const have = new Set(s.codes.map(c => c.code.toLowerCase()));
+  DEFAULT_CODES.forEach(code => {
+    if (!have.has(code.toLowerCase())) s.codes.push({code, used:false});
+  });
+  return s;
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+// ---- КОЛЕСО ----
+const PALETTE = ['#ffe3ec','#fff3c9','#d9f3ff','#e7ffdc','#fde2ff','#ffe9d6','#d6fff0','#f0e6ff'];
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+let rot = 0, spinning = false;
+
+function drawWheel(){
+  const n = state.prizes.length;
+  const cx = canvas.width/2, cy = canvas.height/2, R = canvas.width/2 - 4;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();
+  ctx.translate(cx,cy); ctx.rotate(rot);
+  const arc = Math.PI*2/n;
+  const fs = n > 12 ? 16 : n > 9 ? 19 : 22;
+  for (let i=0;i<n;i++){
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.arc(0,0,R, i*arc, (i+1)*arc);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE[i % PALETTE.length];
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(120,80,20,.35)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // подпись вдоль луча
+    ctx.save();
+    ctx.rotate(i*arc + arc/2);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#3a2410';
+    ctx.font = 'bold ' + fs + 'px Segoe UI, sans-serif';
+    const maxW = R - 24;
+    let label = state.prizes[i].name;
+    ctx.fillText(label, R - 10, 0, maxW);
+    ctx.restore();
+  }
+  // центр
+  ctx.beginPath();
+  ctx.arc(0,0,26,0,Math.PI*2);
+  ctx.fillStyle = '#b8860b';
+  ctx.fill();
+  ctx.restore();
+}
+
+function weightedPick(){
+  const total = state.prizes.reduce((s,p)=>s+Math.max(0,+p.weight||0),0);
+  if (total <= 0) return Math.floor(Math.random()*state.prizes.length);
+  let r = Math.random()*total;
+  for (let i=0;i<state.prizes.length;i++){
+    r -= Math.max(0,+state.prizes[i].weight||0);
+    if (r <= 0) return i;
+  }
+  return state.prizes.length - 1;
+}
+
+// звук тика
+let audioCtx = null;
+function tick(){
+  if (!state.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = 800; o.type = 'square';
+    g.gain.value = 0.05;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.03);
+  } catch(e){}
+}
+
+function spin(){
+  if (spinning) return;
+  const idx = weightedPick();
+  const n = state.prizes.length;
+  const arc = Math.PI*2/n;
+  // стрелка сверху: сектор idx должен оказаться под углом -90° (top)
+  const target = Math.PI*2*6 + (Math.PI*3/2 - (idx*arc + arc/2)) + Math.random()*arc*0.6 - arc*0.3;
+  const start = rot, delta = target - rot, dur = 4200;
+  const t0 = performance.now();
+  spinning = true;
+  document.getElementById('spinBtn').disabled = true;
+  let lastTickIdx = -1;
+  function frame(now){
+    const p = Math.min(1,(now-t0)/dur);
+    const ease = 1 - Math.pow(1-p,3);
+    rot = start + delta*ease;
+    // тики при пересечении секторов
+    const ti = Math.floor(((-rot + Math.PI/2) / arc) % n);
+    if (ti !== lastTickIdx){ lastTickIdx = ti; tick(); }
+    drawWheel();
+    if (p < 1) requestAnimationFrame(frame);
+    else {
+      spinning = false;
+      finishSpin(idx);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function finishSpin(idx){
+  const prize = state.prizes[idx];
+  state.history.unshift({prize: prize.name, time: new Date().toLocaleTimeString('ru-RU')});
+  state.history = state.history.slice(0,30);
+  if (state.removeWin && prize.name !== 'Ничего'){
+    state.prizes.splice(idx,1);
+  }
+  save();
+  renderPrizes(); renderHistory();
+  document.getElementById('prizeBig').textContent = prize.name;
+  document.getElementById('prizeModal').style.display = 'flex';
+  if (prize.name !== 'Ничего') confetti();
+  // код сгорает
+  if (armedCode !== null){
+    const c = state.codes.find(c => c.code.toLowerCase() === armedCode.toLowerCase());
+    if (c) c.used = true;
+    save();
+    armedCode = null;
+  }
+  document.getElementById('promoInput').value = '';
+  renderCodes();
+  updateSpinBtn();
+}
+
+let armedCode = null;
+function updateSpinBtn(){
+  document.getElementById('spinBtn').disabled = armedCode === null || spinning;
+}
+
+document.getElementById('okBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('promoInput').value.trim();
+  if (!val) return;
+  const code = state.codes.find(c => c.code.toLowerCase() === val.toLowerCase() && !c.used);
+  if (code){
+    armedCode = code.code;
+    document.getElementById('promoInput').value = code.code;
+    updateSpinBtn();
+  } else {
+    alert(state.codes.some(c=>c.code.toLowerCase()===val.toLowerCase())
+      ? 'Этот промокод уже использован.'
+      : 'Такого промокода нет.');
+  }
+});
+document.getElementById('promoInput').addEventListener('input', e=>{
+  if (armedCode !== null && e.target.value.trim().toLowerCase() !== armedCode.toLowerCase()){
+    armedCode = null;
+    updateSpinBtn();
+  }
+});
+document.getElementById('spinBtn').addEventListener('click', spin);
+document.getElementById('takeBtn').addEventListener('click', ()=>{
+  document.getElementById('prizeModal').style.display = 'none';
+});
+
+// ---- АДМИН ----
+let dotClicks = 0, dotTimer = null;
+document.getElementById('adminDot').addEventListener('click', ()=>{
+  dotClicks++;
+  clearTimeout(dotTimer);
+  dotTimer = setTimeout(()=>{ dotClicks = 0; }, 800);
+  if (dotClicks >= 3){
+    dotClicks = 0;
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinModal').style.display = 'flex';
+    document.getElementById('pinInput').focus();
+  }
+});
+document.getElementById('pinOk').addEventListener('click', tryPin);
+document.getElementById('pinInput').addEventListener('keydown', e=>{ if (e.key==='Enter') tryPin(); });
+function tryPin(){
+  if (document.getElementById('pinInput').value === PIN){
+    document.getElementById('pinModal').style.display = 'none';
+    document.getElementById('panels').classList.toggle('open');
+  } else {
+    alert('Неверный пароль.');
+  }
+}
+
+function renderPrizes(){
+  const box = document.getElementById('prizeList');
+  box.innerHTML = '';
+  state.prizes.forEach((p,i)=>{
+    const row = document.createElement('div');
+    row.className = 'prize-row';
+    row.innerHTML = '<input type="text" class="pname" value=""><input type="text" class="pw" value=""><button class="del">✕</button>';
+    row.querySelector('.pname').value = p.name;
+    row.querySelector('.pw').value = p.weight;
+    row.querySelector('.pname').addEventListener('input', e=>{ state.prizes[i].name = e.target.value; save(); drawWheel(); });
+    row.querySelector('.pw').addEventListener('input', e=>{ state.prizes[i].weight = e.target.value.replace(/[^0-9]/g,''); save(); });
+    row.querySelector('.del').addEventListener('click', ()=>{ state.prizes.splice(i,1); save(); renderPrizes(); drawWheel(); });
+    box.appendChild(row);
+  });
+}
+document.getElementById('addPrize').addEventListener('click', ()=>{
+  state.prizes.push({name:'Новый приз', weight:0});
+  save(); renderPrizes(); drawWheel();
+});
+document.getElementById('optRemove').addEventListener('change', e=>{ state.removeWin = e.target.checked; save(); });
+document.getElementById('optSound').addEventListener('change', e=>{ state.sound = e.target.checked; save(); });
+
+function renderCodes(){
+  const box = document.getElementById('codeList');
+  box.innerHTML = '';
+  state.codes.forEach((c,i)=>{
+    const chip = document.createElement('span');
+    chip.className = 'code-chip' + (c.used ? ' used' : '');
+    chip.textContent = c.code;
+    if (!c.used) chip.addEventListener('click', ()=>{
+      document.getElementById('promoInput').value = c.code;
+    });
+    box.appendChild(chip);
+  });
+}
+document.getElementById('genCodes').addEventListener('click', ()=>{
+  for (let i=0;i<5;i++){
+    const code = 'BOOM-' + Math.random().toString(36).slice(2,8).toUpperCase();
+    state.codes.push({code, used:false});
+  }
+  save(); renderCodes();
+});
+document.getElementById('clearUsed').addEventListener('click', ()=>{
+  state.codes = state.codes.filter(c=>!c.used);
+  save(); renderCodes();
+});
+function renderHistory(){
+  const list = document.getElementById('histList');
+  list.innerHTML = '';
+  if (!state.history.length){
+    list.innerHTML = '<li>— пока пусто —</li>';
+    return;
+  }
+  state.history.forEach(h=>{
+    const li = document.createElement('li');
+    li.textContent = h.prize + ' · ' + h.time;
+    list.appendChild(li);
+  });
+}
+document.getElementById('clearHist').addEventListener('click', ()=>{
+  state.history = []; save(); renderHistory();
+});
+
+// конфетти
+function confetti(){
+  const box = document.getElementById('confetti');
+  const colors = ['#ffd76a','#ff8fab','#b48cff','#8affd7','#ffe9a8'];
+  for (let i=0;i<60;i++){
+    const d = document.createElement('div');
+    d.className = 'conf';
+    d.style.left = Math.random()*100 + 'vw';
+    d.style.background = colors[Math.floor(Math.random()*colors.length)];
+    d.style.animationDelay = Math.random()*0.6 + 's';
+    d.style.animationDuration = (2 + Math.random()*1.5) + 's';
+    box.appendChild(d);
+    setTimeout(()=>d.remove(), 4200);
+  }
+}
+
+document.getElementById('optRemove').checked = state.removeWin;
+document.getElementById('optSound').checked = state.sound;
+renderPrizes(); renderCodes(); renderHistory(); drawWheel();
+</script>
+</body>
+</html>
